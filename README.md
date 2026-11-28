@@ -34,11 +34,49 @@ export ANDROID_HOME=$HOME/Android/Sdk
 
 ## Develop
 
+Main files:
+
 - Kotlin code: `src/main/java/me/pitstopo/ar/MainActivity.kt`
 - App manifest: `src/main/AndroidManifest.xml`
 - Build file: `build.gradle.kts`
+- Settings file: `settings.gradle.kts`
 
-After each code change, run the build command below. Keep one Git commit for each case in `spec.md`.
+Use this loop after each change:
+
+1. Save the file.
+2. Connect the phone. See "Run" for device setup.
+3. Build and install the new app:
+
+```
+gradle installDebug --no-daemon
+```
+
+4. Start the app:
+
+```
+adb shell am start -n me.pitstopo.ar/.MainActivity
+```
+
+5. Look at the phone screen. The screen now shows your change.
+6. See log messages and errors:
+
+```
+adb logcat
+```
+
+Press Ctrl+C to stop logcat.
+
+If the build fails, read the error text in the terminal. Gradle shows the file and the line. Fix the file. Run step 3 again.
+
+If a change does not appear, run:
+
+```
+gradle clean installDebug --no-daemon
+```
+
+Gradle reads `build.gradle.kts` and `settings.gradle.kts` on the next command. When you change a version, Gradle downloads the new file. You do not need an extra step. When you change the application ID, remove the old app from the phone first.
+
+Keep one Git commit for each case in `spec.md`.
 
 ## Build
 
