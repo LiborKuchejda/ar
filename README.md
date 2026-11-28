@@ -82,17 +82,19 @@ Keep one Git commit for each case in `spec.md`.
 
 ## Build
 
-This step only makes the APK file. It does not install the app on a device. Open a terminal in the project folder. Run:
+This step makes the production APK. It does not install the app on a device. Open a terminal in the project folder. Run:
 
 ```
-gradle assembleDebug --no-daemon
+gradle assembleRelease --no-daemon
 ```
 
 The APK is at:
 
 ```
-build/outputs/apk/debug/me.pitstopo.ar-debug.apk
+build/outputs/apk/release/me.pitstopo.ar-release-unsigned.apk
 ```
+
+This APK is unsigned. You need a keystore and a signing config before you publish it. Use `gradle assembleDebug --no-daemon` for a debug APK.
 
 ## Run
 
