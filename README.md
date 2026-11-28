@@ -13,18 +13,56 @@ Use a Linux computer with these tools:
 
 You can use SDKMAN to install Java and Gradle.
 
-## Set up the environment
+## Install tools
 
-1. Install JDK 25.
-2. Install Gradle 9.9.
-3. Install Android SDK command line tools.
-4. Install the SDK parts:
+Use a Linux computer with `curl` and `unzip`. Run these commands in a terminal.
+
+1. Install SDKMAN and load it:
 
 ```
+curl -s "https://get.sdkman.io" | bash
+source "$HOME/.sdkman/bin/sdkman-init.sh"
+```
+
+2. Install JDK 25:
+
+```
+sdk install java 25.0.5.1+2-tem
+```
+
+3. Install Gradle 9.9:
+
+```
+sdk install gradle 9.9.3
+```
+
+4. Install Android SDK command line tools:
+
+```
+mkdir -p "$HOME/Android/Sdk/cmdline-tools"
+curl -fsSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip
+unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools
+mv /tmp/cmdline-tools/cmdline-tools "$HOME/Android/Sdk/cmdline-tools/latest"
+```
+
+5. Add `sdkmanager` to `PATH`:
+
+```
+export PATH="$HOME/Android/Sdk/cmdline-tools/latest/bin:$PATH"
+```
+
+Add this line to `~/.zshrc` or `~/.bashrc`.
+
+6. Accept the SDK licenses and install the SDK parts:
+
+```
+yes | sdkmanager --licenses
 sdkmanager "platforms;android-36" "build-tools;36.0.0"
 ```
 
-5. Create `local.properties` in the project folder:
+## Set up the environment
+
+Create `local.properties` in the project folder:
 
 ```
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties
