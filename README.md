@@ -24,13 +24,13 @@ You can use SDKMAN to install Java and Gradle.
 sdkmanager "platforms;android-36" "build-tools;36.0.0"
 ```
 
-5. Set `ANDROID_HOME` to the SDK folder:
+5. Create `local.properties` in the project folder:
 
 ```
-export ANDROID_HOME=$HOME/Android/Sdk
+echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 ```
 
-6. Add this line to `~/.zshrc` or `~/.bashrc`. Then open a new terminal.
+The file is not in Git. Each developer must create it on their own computer. You can use `ANDROID_HOME` instead of this file.
 
 ## Develop
 
@@ -50,6 +50,8 @@ Use this loop after each change:
 ```
 gradle installDebug --no-daemon
 ```
+
+This command also builds the app. You do not need to run `assembleDebug` first.
 
 4. Start the app:
 
@@ -80,7 +82,7 @@ Keep one Git commit for each case in `spec.md`.
 
 ## Build
 
-Open a terminal in the project folder. Run:
+This step only makes the APK file. It does not install the app on a device. Open a terminal in the project folder. Run:
 
 ```
 gradle assembleDebug --no-daemon
