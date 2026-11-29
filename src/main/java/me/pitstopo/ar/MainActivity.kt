@@ -1,14 +1,18 @@
 package me.pitstopo.ar
 
 import android.app.Activity
-import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.media.AudioManager
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -16,30 +20,26 @@ import android.widget.TextView
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
-    private var track: String? = null
-    private var artist: String? = null
-    private var playing = false
-    private var lengthMs = 0L
-    private var positionMs = 0L
-    private var positionAt = 0L
+    private var controller: MediaController? = null
+    private var metadata: MediaMetadata? = null
+    private var playback: PlaybackState? = null
 
-    private val receiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            when (intent.action) {
-                "com.spotify.music.metadatachanged" -> {
-                    track = intent.getStringExtra("track")
-                    artist = intent.getStringExtra("artist")
-                    lengthMs = intent.getLongExtra("length", 0)
-                    positionMs = 0
-                    positionAt = SystemClock.elapsedRealtime()
-                }
-                "com.spotify.music.playbackstatechanged" -> {
-                    playing = intent.getBooleanExtra("playing", false)
-                    positionMs = intent.getLongExtra("position", 0)
-                    positionAt = SystemClock.elapsedRealtime()
-                }
-            }
+    private val callback = object : MediaController.Callback() {
+        override fun onMetadataChanged(metadata: MediaMetadata?) {
+            this@MainActivity.metadata = metadata
             show()
+        }
+
+        override fun onPlaybackStateChanged(state: PlaybackState?) {
+            playback = state
+            show()
+        }
+
+        override fun onSessionDestroyed() {
+            controller = null
+            metadata = null
+            playback = null
+            connect()
         }
     }
 
@@ -67,31 +67,61 @@ class MainActivity : Activity() {
             }
             true
         }
+        if (!hasAccess()) {
+            val settings = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+            if (settings.resolveActivity(packageManager) != null) startActivity(settings)
+        }
+    }
 
-        val filter = IntentFilter().apply {
-            addAction("com.spotify.music.metadatachanged")
-            addAction("com.spotify.music.playbackstatechanged")
-        }
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
-        } else {
-            registerReceiver(receiver, filter)
-        }
+    override fun onResume() {
+        super.onResume()
+        connect()
     }
 
     override fun onDestroy() {
         status.removeCallbacks(ticker)
-        unregisterReceiver(receiver)
+        controller?.unregisterCallback(callback)
         super.onDestroy()
     }
 
+    private fun hasAccess(): Boolean =
+        Settings.Secure.getString(contentResolver, "enabled_notification_listeners").orEmpty()
+            .contains(Listener::class.java.name)
+
+    private fun connect() {
+        if (!hasAccess()) return
+        val manager = getSystemService(MediaSessionManager::class.java)
+        val session = try {
+            manager.getActiveSessions(ComponentName(this, Listener::class.java))
+                .firstOrNull { it.packageName == "com.spotify.music" }
+        } catch (e: SecurityException) {
+            null
+        }
+        controller?.unregisterCallback(callback)
+        controller = session
+        metadata = session?.metadata
+        playback = session?.playbackState
+        session?.registerCallback(callback)
+        show()
+    }
+
     private fun show() {
-        val elapsed = if (playing) SystemClock.elapsedRealtime() - positionAt else 0
-        val time = if (lengthMs > 0) "\n${time(positionMs + elapsed)} / ${time(lengthMs)}" else ""
-        status.text = (if (track == null) {
-            "Play a song or podcast in Spotify\n(enable Device Broadcast Status in Spotify settings)"
+        val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
+        val artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: ""
+        val duration = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0
+        val state = playback
+        val playing = state?.state == PlaybackState.STATE_PLAYING
+        val position = if (state == null) 0L else {
+            val at = state.position
+            if (playing) at + ((SystemClock.elapsedRealtime() - state.lastPositionUpdateTime) * state.playbackSpeed).toLong()
+            else at
+        }
+        val time = if (duration > 0) "\n${time(position)} / ${time(duration)}" else ""
+        status.text = (if (title == null) {
+            if (hasAccess()) "Play a song or podcast in Spotify"
+            else "Allow ar to read notifications in Settings"
         } else {
-            "$artist - $track\n${if (playing) "playing" else "paused"}$time"
+            "$artist - $title\n${if (playing) "playing" else "paused"}$time"
         }) + "\ntouch to play/pause"
     }
 
