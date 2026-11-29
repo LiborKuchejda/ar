@@ -5,9 +5,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.widget.TextView
 
 class MainActivity : Activity() {
@@ -39,6 +42,14 @@ class MainActivity : Activity() {
         }
         setContentView(status)
         show()
+        status.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+                val audio = getSystemService(AudioManager::class.java)
+                audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
+                audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
+            }
+            true
+        }
 
         val filter = IntentFilter().apply {
             addAction("com.spotify.music.metadatachanged")
@@ -57,10 +68,10 @@ class MainActivity : Activity() {
     }
 
     private fun show() {
-        status.text = if (track == null) {
+        status.text = (if (track == null) {
             "Play a song or podcast in Spotify\n(enable Device Broadcast Status in Spotify settings)"
         } else {
             "$artist - $track\n${if (playing) "playing" else "paused"}"
-        }
+        }) + "\ntouch to play/pause"
     }
 }
